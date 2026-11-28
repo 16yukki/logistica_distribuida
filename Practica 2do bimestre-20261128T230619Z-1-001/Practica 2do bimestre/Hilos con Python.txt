@@ -1,0 +1,85 @@
+Material teórico (borrador) de Programación sobre Redes
+ET 29 DE 6 - 6to 7ma
+Profesor Alan Etkin
+
+Recursos de la librería estándar de Python para manejo de hilos
+
+Para concurrencia utilizando hilos, Python cuenta con:
+
+1) concurrent.futures es un módulo que permite manejo de hilos
+con interfaces de alto nivel. Esto significa que no tenemos
+que molestarnos en programar rutinas con muchos tipos de objetos
+(por ejemplo el uso de señales para administrar los hilos).
+Este módulo oculta estas operaciones automatizándolas.
+
+La clase que administra los hilos se llama
+ThreadPoolExecutor. En el constructor le pasamos max_workers, un
+entero que dice cuántos hilos simultáneos se admiten. Si omitimos
+ese parámetro, la clase hará un cálculo de los hilos que se pueden
+implementar en el sistema.
+
+Los métodos de la clase son
+- submit. Asigna una tarea (función) y datos a procesar (vector)
+El valor de retorno es un objeto (Future) que envuelve la ejecución
+de la tarea. Si almacenamos ese valor en una variable luego
+podemos llevar cierto control de la ejecución
+- map. Es un método que permite repartir un conjunto de datos
+para ser procesados en simultáneo por una función
+- shutdown es el método que libera los recursos una vez que las tareas
+finalicen. Si le pasamos wait=False como parámetro, no espera a que
+finalicen los hilos que maneja ThreadPoolExecutor, es decir, continúa
+con la ejecución del hilo maestro.
+
+Usando el context manager para simplificar el programa
+
+Como es usual en las librerías para concurrencia en Python
+se puede utilizar bloques con la sentencia with...as
+que ocultan las instrucciones de cierre del bloque
+
+with concurrent.futures.ThreadPoolExecutor() as grupo:
+    grupo.map(tarea, vector)
+
+Planifica y ejecuta las tareas sin necesidad de llamar a
+shutdown para liberar los recursos
+
+(No documentado)
+Cada elemento del objeto grupo es un hilo. La propiedad
+grupo._threads[entero].ident devuelve un número que lo
+identifica (independiente del sistema operativo). También
+se puede consultar "al vuelo" con una propiedad similar
+el valor asignado en el sistema operativo al hilo. En realidad
+esta libería no está pensada para un control pormenorizado de
+hilos y por eso las propiedades de estos objetos no tienen
+relevancia
+pasa
+
+La clase Future
+
+Estos objetos son generados por los llamados a .submit de la
+clase ThreadPoolExecutor. Son una interfaz que permite algún
+control sobre la ejecución de cada hilo
+
+Metodos de Future
+
+cancel permite abortar una tarea en caso que no se este ejecutando o halla finalizado
+Podemos cancelar la tarea si por ejemplo, est
+
+cancelled devuelve el booleano True si se abortó correctamente
+running devuelve True si está en ejecución
+done devuelve True si finalizó la ejecución (aunque se haya cancelado)
+
+result(timeout=None) Espera a que finalice la tarea y devuelve el valor de retorno de
+esa tarea. Si se pasa un valor timeout, al vencer el plazo genera una excepción
+
+exception(timeout=None) Si se produjo una excepción en el hilo de la tarea, devuelve
+el objeto asociado a la excepción (con información del fallo). Timeout tiene el mismo
+uso que en result
+
+Métodos del módulo futures
+
+wait(f, timeout=None) espera por objetos Future en el programa principal que tengan como función
+a f y devuelve una lista de tareas finalizadas y una de no finalizadas. Por defecto, si no se
+pasa un valor a timeout, espera a que finalicen o se cancelen todas las tareas
+as_completed similar a wait, pero devuelve un iterator (objeto que se puede recorrer con un bucle),
+esperando a que finalicen las tareas
+

@@ -1,0 +1,38 @@
+Actúa como un desarrollador experto en Python y docente de Programación sobre Redes (nivel escuela secundaria técnica). Necesito que desarrolles un prototipo de aplicativo completo, funcional y autocontenido en un único archivo Python (`logistica_distribuida.py`) que modele un **Sistema de Logística y Distribución de Mercadería**, siguiendo estrictamente las consignas, las librerías estándar y el estilo de programación de los apuntes y ejemplos de clase proporcionados.
+
+### 1. CONSIGNA OBLIGATORIA
+El aplicativo debe implementar los siguientes **cuatro mecanismos de concurrencia**:
+1. **Manipulación de al menos dos procesos simultáneos:** Utilizando el módulo `multiprocessing` (`multiprocessing.Process`), un proceso para la **Recepción y Validación de Pedidos** y otro proceso simultáneo para el **Centro de Despacho y Distribución**.
+2. **Comunicación entre procesos:** Utilizando `multiprocessing.Queue` (cola compartida con `.put()` y `.get()`) para transferir los pedidos generados por el proceso de recepción hacia el proceso de despacho.
+3. **Generación y administración de al menos 3 hilos simultáneos y uso de clase automatizada:** Dentro del proceso de despacho, implementar al menos 3 hilos trabajadores simultáneos (representando camiones de reparto) gestionados mediante `concurrent.futures.ThreadPoolExecutor(max_workers=3)` (o `threading.Thread` con `.start()` y `.join()`).
+4. **Uso de Lock y/o Semáforo (`threading.Lock` y `threading.Semaphore`):**
+   - Utilizar un `threading.Lock` (exclusión mutua con `acquire()`/`release()` o bloque `with lock:`) para proteger el acceso concurrente a la cola de pedidos y al descuento de stock del inventario compartido del depósito, evitando condiciones de carrera (*race conditions*).
+   - Utilizar un `threading.Semaphore(value=2)` para limitar la cantidad de camiones (hilos) que pueden cargar mercadería simultáneamente en las bahías de carga del depósito (máximo 2 camiones cargando al mismo tiempo, obligando al tercero a esperar hasta que se llame a `.release()`).
+
+### 2. ARQUITECTURA Y FLUJO DEL SISTEMA DE LOGÍSTICA
+- **Proceso Maestro (`__main__`):**
+  - Muestra el nombre y PID del proceso principal usando `multiprocessing.current_process()` y la cantidad de núcleos disponibles con `multiprocessing.cpu_count()`.
+  - Instancia la cola compartida `cola_pedidos = multiprocessing.Queue()`.
+  - Crea e inicia los dos procesos (`proceso_recepcion` y `proceso_despacho`) con `.start()`, espera su finalización con `.join()`, libera recursos con `.close()` y cierra la cola.
+- **Proceso 1 (`recepcion_pedidos`):**
+  - Muestra su propio `name` y `pid`, además del `parent_process()`.
+  - Genera una lista de al menos 8 pedidos de clientes (cada pedido debe tener ID, cliente/destino, producto y cantidad solicitada).
+  - Simula la llegada escalonada de pedidos con `time.sleep(random.uniform(0.3, 0.8))` y los ingresa a la cola compartida mediante `cola_pedidos.put(pedido)`.
+  - Al finalizar la carga de pedidos del día, envía señales de finalización (`"FIN"`) para que los trabajadores del despacho sepan que no ingresarán más órdenes.
+- **Proceso 2 (`centro_despacho`):**
+  - Muestra su propio `name` y `pid`.
+  - Mantiene un inventario inicial de mercadería (por ejemplo, `stock_disponible = 200` unidades).
+  - Instancia el `Lock` para el inventario/cola y el `Semaphore(2)` para las 2 bahías de carga del depósito.
+  - Inicia 3 hilos simultáneos (Camión 1, Camión 2, Camión 3) usando `ThreadPoolExecutor(max_workers=3)` (o `threading.Thread`), cada uno ejecutando la función `procesar_envio()`.
+  - **Lógica de cada camión (hilo):**
+    1. Obtiene su identificador de hilo con `threading.get_ident()` y `threading.current_thread().name`.
+    2. Extrae un pedido de `cola_pedidos` de forma segura. Si recibe `"FIN"`, termina su turno.
+    3. Solicita acceso a una bahía de carga mediante `semaforo_bahias.acquire()`, imprime que ingresó a la bahía, simula el tiempo de carga con `time.sleep()`, y libera la bahía con `semaforo_bahias.release()`.
+    4. Utiliza `lock_inventario` para verificar si hay stock suficiente: si alcanza, descuenta la cantidad solicitada y confirma el despacho; si no alcanza, rechaza el pedido por falta de stock.
+    5. Simula el viaje de entrega en ruta con `time.sleep()` y muestra el resumen de la entrega y el stock restante.
+
+### 3. REQUISITOS TÉCNICOS Y DE ESTILO (SEGÚN APUNTES DE CLASE)
+- **Compatibilidad total:** El código debe ejecutarse limpiamente tanto en Windows como en Linux usando únicamente librerías estándar de Python (`multiprocessing`, `threading`, `concurrent.futures`, `time`, `random`), asegurando que toda la creación de procesos esté protegida dentro del bloque `if __name__ == "__main__":`.
+- **Estilo didáctico y comentarios:** Incluir encabezados (`#! /usr/bin/python3`, `# -*- coding: utf-8 -*-`) y comentarios explicativos claros en cada bloque (importaciones, creación de procesos, cola compartida, adquisición/liberación de `Lock` y `Semaphore`, uso de `ThreadPoolExecutor`, y métodos `.start()`, `.join()`, `.close()`), manteniendo el estilo de los ejemplos de clase (`concurrencia_ej_1.py` a `concurrencia_ej_7.py`).
+- **Salida por consola clara y verificable:** Los mensajes `print` deben mostrar en todo momento qué proceso (`PID`) y qué hilo (`nombre` e `ID`) está ejecutando cada acción, el estado del stock y el ingreso/salida de las bahías del semáforo, permitiendo comprobar visualmente la concurrencia y sincronización en una prueba de ejecución.
+- **Explicación final para defensa oral:** Al finalizar el código, incluye una breve guía punto por punto explicando qué hace cada mecanismo en el programa y cómo defenderlo ante el profesor.

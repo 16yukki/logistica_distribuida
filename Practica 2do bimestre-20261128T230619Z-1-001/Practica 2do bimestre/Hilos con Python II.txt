@@ -1,0 +1,190 @@
+Material teórico (borrador) de Programación sobre Redes
+ET 29 DE 6 - 6to 7ma
+Profesor Alan Etkin
+
+Bibliografía
+https://realpython.com/python-thread-lock/#race-conditions
+https://docs.python.org/es/3.13/library/threading.html
+
+Recursos de la librería estándar de Python para manejo de hilos II
+
+concurrent.futures provée de una API de alto nivel para hilos. 
+El módulo threading, en cambio, proporciona una API que si bien
+sigue siendo de alto nivel, permite un manejo más detallado de
+la administración de hilos, con comandos para inciar, supervisar
+y señalizar la sincronización de tareas concurrentes.
+
+La clase Thread
+	Constructor
+		Los argumentos más destacados son:
+		Thread(target=None, name=None, args=(), kwargs={})
+		target: una función a correr en el contexto del hilo
+		nuevo asociado con el objeto
+		name: el nombre del hilo, si no se especifica es algo
+		como Hilo-<número>
+		args es un vector de valores de entrada para target
+		kwargs un objeto con pares clave-valor que también se
+		pasa a target
+	Métodos
+		start()
+			inicia un hilo de control independiente
+                	y ejecuta la función designada con los valores
+			de entrada especificados. Si se usa más de una
+			vez, se genera una excepción RuntimeError
+		is_alive()
+			comprueba que no haya finalizado su ejecución
+		join()
+			Frena la ejecución en el hilo donde
+			se llamó hasta que finalice la ejecución
+			en el hilo al que pertenece el  método.
+			Si se especifica timeout=<segundos>, sólo
+			espera el tiempo especificado y luego
+			continua la ejecución del hilo actual.
+			Llamar al .join del hilo actual	genera
+			una excepción
+	Atributos
+		name: es seteable, un mismo nombre puede estar
+		asignado a varios hilos
+		ident: un identificador único del hilo; se
+		distingue del hilo "nativo" del sistema operativo
+		daemon: establece si se termina abruptamente
+		una vez finalizado el hilo maestro; hay que
+		establecerlo previo a correr el hilo (start).
+		Por defecto hereda el atributo del hilo desde el
+		cual fue creado. El hilo ppal no es daemon.
+		Se puede especificar daemon=<booleano> en el
+		constructor
+
+Bloqueo
+
+Hay dos situaciones típicas donde conviene sincronizar los hilos, es decir,
+no permitir que cada hilo independiente ejecute libremente sin depender de
+otros:
+
+Cuando más de un hilo accede a variables compartidas
+Cuando un conjunto de instrucciones debe ser "atómico", es decir,
+no debe ser interrumpido con un cambio de contexto
+
+Para administrar la prioridad de ejecución, se utiliza la clase
+Lock, que implementa la "exclusión mutua". Esta misma clase nos
+permite controlar condiciones de sincronización para evitar que
+ciertas tareas comiencen previo a la finalización de otras.
+
+Clase Lock
+	Los objetos Lock pueden estar cerrados o abiertos.
+	Por defecto un objeto lock está abierto. Cuando un hilo lo "adquiere",
+	el lock bloquea; esto significa que si otro hilo quiere adquirirlo,
+	se detendrá hasta que otro hilo lo libere. Si dos o más hilos esperan
+	por adquirir un lock, solo uno lo podrá adquirir por vez. Los lock no
+	son exclusivos del hilo que los crea, por lo tanto, cualquier hilo
+	puede usar sus métodos, con algunas restricciones:
+
+	Si un lock está cerrado, no se puede adquirir hasta que sea liberado
+	Si un lock está abierto no se puede liberar (genera una excepción)
+
+	Instanciando la clase Lock
+
+	import threading
+	lock = threading.Lock()
+
+	Métodos de los objetos Lock
+
+	El constructor de Lock no requiere parámetros. Esta clase soporta
+	la "gestión de contexto" de Python, que simplifica el código
+
+	Ej.
+
+	lock = threading.Lock():
+
+	with lock:
+    	    ...
+
+	Adquiere y ejecuta el bloque liberando el lock al salir
+	
+	Métodos de Lock
+		.aquire(blocking=True, timeout=-1)
+			Si el objeto está abierto, bloquea
+			a todo hilo que lo quiera adquirir hasta
+			que el que lo invocó u otro hilo llame
+			a .release()
+			Devuelve True si se adquirió y False en
+			caso contrario
+			Si blocking (por defecto True) es False
+			Sale sin esperar en caso que el objeto
+			se encuentre bloqueado y continua la
+			ejecución del hilo. Si blocking es True,
+			el hilo que llamó al método queda en
+			espera hasta que el objeto se libere, y
+			al liberarse, bloquea y deja todo otro
+			hilo en espera (que esté compitiendo por
+			el objeto). timeout establece por defecto
+			que la espera por que se libere para adquirir
+			es ilimitada (-1). Si se especifica
+			blocking=False, no se debe utilizar timeout.
+			
+
+		.release()
+			libera un objeto Lock que está cerrado,
+			de manera que se pueda adquirir
+		.locked()
+			Booleano, establece si el objeto fue adquirido
+    
+
+Clase Semaphore
+
+El semáforo es una técnica histórica de la computación, ideada por el holandés Dijkstra.
+Se trata de un valor de control que no puede llegar a cero, de lo contrario el semáforo
+bloquea. La cantidad de hilos concurrentes se establece al crearlo. Utiliza dos métodos,
+acquire y release. Si el valor alcanza cero y se llamó a acquire, el hilo que llamó queda
+en espera hasta que otro invoque a release. Esto permite limitar la cantidad de hilos
+concurrentes.
+
+Constructor
+
+s = threading.Semaphore(value=1)
+
+si se crea el objeto sin el parámetro, usa 1 por defecto. Esto significa que solo un hilo
+es admitido por turno.
+
+Métodos
+
+acquire(blocking=True, timeout=None)
+
+Adquiere el permiso de ejecución. Sin argumentos, devuelve True si está disponible,
+o espera un tiempo ilimitado a que otro hilo llame a release, y una vez que se libera
+devuelve True
+Si se especifica blocking=False, en caso de no estar disponible, devuelve False sin bloquear
+el hilo
+Si se especifica blocking=True (por defecto) y un valor de espera timeout, en caso de no estar
+disponible espera (bloquea el hilo) el tiempo especificado. Luego devuelve el valor de retorno
+según si estaba disponible o no.
+
+release(n=1)
+
+Servicios de threading y sys para el control de hilos
+
+El módulo de la librería estándar sys provée de dos funciones
+para consultar y establecer el tiempo esperado (punto flotante)
+para los cambios de contexto:
+
+sys.getswitchinterval()
+sys.setswitchinterval()
+
+threading también dispone de varias funciones de utilidad, algunas son
+
+El objeto que envuelve el hilo actual
+current_thread()
+
+Cantidad de hilos en ejecución 
+active_count()
+
+El identificador del hilo actual
+get_ident()
+
+Devolver un objeto que permite recorrer todos los hilos en ejecución
+incluso el actual
+enumerate()
+
+Devuelve el objeto que envuelve el hilo principal
+main_thread()
+

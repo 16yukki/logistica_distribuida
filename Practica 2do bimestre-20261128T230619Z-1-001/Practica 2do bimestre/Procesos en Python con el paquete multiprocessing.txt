@@ -1,0 +1,128 @@
+Material teórico (borrador) de Programación sobre Redes
+ET 29 DE 6 - 6to 7ma
+Profesor Alan Etkin
+
+Administración de procesos con Python
+
+El entorno de ejecución de Python viene con una
+librería estándar llamada multiprocessing, que
+provée de una API completa para generar y
+administrar procesos concurrentes en el sistema.
+
+Clase Pool
+
+La clase Pool en el módulo multiprocessing.pool es
+una interfaz que gestiona la ejecución concurrente
+de tareas en forma automatizada. El constructor de
+Pool recibe la cantidad de procesos máximos
+simultáneos como argumento de posición, por ejemplo:
+
+    from multithreading import Pool
+    p = Pool(10)
+
+Genera un objeto Pool con un máximo de 10 procesos
+obreros simultáneos. Estos procesos obreros se
+encargan de ejecutar las tareas que el objeto les
+va designando según se vayan utilizando sus métodos
+
+Nota: si el sistema cuenta con múltiples procesadores
+o núcleos, los procesos se ejecutarán en paralelo.
+
+El método map de Pool
+
+Este método, recibe como parámetros una función
+y un conjunto de datos (por ejemplo un vector).
+Para cada elemento del conjunto, asigna la
+ejecución de la función pasando el elemento
+como valor de entrada en un proceso simultáneo.
+
+Ejemplo
+
+    # cuadrado es una función
+    # datos un conjunto
+    p.map(cuadrado, datos)
+
+Aquellas tareas (llamadas a la función para un
+elemento) que no puedan ser designadas a un
+proceso (por ejemplo por estar todos los procesos
+ocupados), quedarán a la espera de que se libere
+un recurso (proceso obrero). Esto se produce en
+forma "automágica", sin necesidad de agregar
+lógica a nuestro script.
+
+Funciones de interés de multiprocessing
+
+current_process() -> un objeto que envuelve el proceso que está
+                     ejecutando el código actual
+parent_process()  -> un objeto que envuelve el proceso padre
+                     del proceso actual
+cpu_count()       -> la cantidad de núecleos o procesadores independientes
+                     detectados por el sistema
+active_children() -> un conjunto de objetos asociados a procesos activos
+                     (en ejecución)
+
+Los objetos asociados con los procesos que devuelven estas funciones tienen
+dos propiedades de interés:
+    .name -> el nombre asociado al proceso
+    .pid  -> un valor entero que identifica al proceso
+    
+Una API para un mayor control de los procesos concurrentes
+
+La clase Process de multiprocessing permite crear procesos
+"de a uno" y controlarlos por una serie de métodos
+
+El constructor tiene entre sus valores de interés:
+    target -> una función donde va se va a ejecutar el código
+              del proceso
+    args   -> un vector o lista de valores que van a ser
+              los parámetros de entrada de target
+
+    Las instancias de Process son las mismas que vimos en la API
+    de Pool, y por lo tanto, también implementan .name y .pid
+    
+Los métodos de Process permiten controlar la ejecución y
+administración del espacio de ejecución de los procesos
+
+    .start() -> inicia la ejecución del proceso
+    .is_alive() -> indica si el proceso está todavía en ejecución
+    .join() -> Detiene la ejecución del proceso actual hasta que
+               termine la ejecución del proceso al que pertenece
+               el método
+    .close() -> Si el proceso finalizó su ejecución, libera el
+                espacio que ocupa en el sistema
+    .kill()  -> Mata el proceso en forma abrupta
+
+Comunicación entre procesos
+
+multiprocessing implementa, entre otros, dos métodos
+de comunicación interprocesos. Esto permite a las
+tareas concurrentes establecer un intercambio, sea
+para transferir datos entre tareas como para señalizar
+bloqueos y condiciones de sincronización.
+
+Queue
+
+Queue es una cola con la cual cualquier proceso puede
+
+.put(<elemento>) -> ingresar valores u objetos a la cola compartida
+.get() -> recuperar eliminando el primer valor disponible de la cola
+
+Todo proceso "hijo" debe recibir la instancia de Queue al programarse,
+es decir al pasarle los datos de entrada de manera que este proceso
+la pueda administrar
+
+Pipe
+
+A diferencia de Queue, Pipe establece una comunicación bidireccional
+entre dos extremos. Al instanciar Pipe, el constructor devuelve
+dos extremos de la conexión. Ejemplo:
+
+    # Crear un objeto Pipe para
+    # comunicar procesos
+    extremo_1, extremo_2 = Pipe()
+
+Luego, cada extremo implementa dos métodos
+
+    .send(<valor u objeto>) ->  envía por la tubería los datos
+    .recv() -> Extrae los datos enviados del otro extremo
+
